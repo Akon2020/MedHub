@@ -17,6 +17,7 @@ import { NativeSelect } from '@/components/ui/select';
 import { useStepUp } from '@/features/auth/step-up';
 import { GuaranteesCard } from './guarantees-card';
 import { PlanEditor } from './plan-editor';
+import { PlanSimulator } from './plan-simulator';
 
 type Payer = { id: string; code: string; name: string; kind: string };
 type Contract = {
@@ -63,7 +64,8 @@ export function ConventionsSettings() {
   const t = useTranslations('conventions');
   const tErr = useTranslations('errors');
   const online = useOnline();
-  const { reloadCatalogs } = useRuntime();
+  const { reloadCatalogs, identity } = useRuntime();
+  const canSimulate = (identity?.permissions ?? []).includes('contract:simulate');
   const { guard, dialog } = useStepUp();
   const [view, setView] = useState<Overview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -152,6 +154,7 @@ export function ConventionsSettings() {
   const current = view.contracts.find((c) => c.id === selected) ?? null;
   const plans = view.plans.filter((p) => p.contractId === current?.id);
   const codes = [...new Set(plans.map((p) => p.code))];
+  const draftRules = draft ? planRules.safeParse(draft) : null;
 
   return (
     <div className="grid gap-6">
@@ -468,6 +471,12 @@ export function ConventionsSettings() {
               {draft && (
                 <div className="grid gap-3 rounded-xl p-3 ring-1 ring-border">
                   <PlanEditor value={draft} onChange={setDraft} />
+                  {canSimulate && draftRules?.success && (
+                    <PlanSimulator
+                      key={current.id}
+                      plan={{ ...draftRules.data, currency: current.currency }}
+                    />
+                  )}
                   <div className="flex gap-2">
                     <Button
                       size="sm"

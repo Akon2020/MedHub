@@ -108,7 +108,7 @@ Ordre d'évaluation : validité du bénéficiaire, bon d'envoi (ou exception d'u
 
 ## API
 
-`/api/v1/payers`, `/contracts`, `/contracts/:id/plans`, `/contracts/:id/simulate`, `/contracts/:id/activate`, `/beneficiaries`, `/beneficiaries/import`, `/referral-vouchers`, `/prior-authorizations`, `/guarantees`, `/payer-invoices`, `/payer-invoices/:id/send`, `/payer-invoices/:id/payments`, `/payer-claim-rejections`.
+`/api/v1/payers`, `/contracts`, `/contracts/:id/plans`, `/contracts/:id/activate`, `/beneficiaries`, `/beneficiaries/import`, `/referral-vouchers`, `/prior-authorizations`, `/guarantees`, `/payer-invoices`, `/payer-invoices/send`, `/payer-invoices/void`, `/payer-invoices/rebill`, `/payer-payments`, `/payer-payments/reverse`, `/payer-claim-rejections`, `/payer-claim-rejections/write-off` (identifiant dans le corps de la requête).
 
 ## Écrans
 

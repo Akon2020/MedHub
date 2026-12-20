@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from './csv';
+import { parseCsv, toCsv } from './csv';
 import { DRC_PROVINCES } from './reference';
 
 describe('csv reader', () => {
@@ -27,5 +27,23 @@ describe('reference data', () => {
   it('lists the 26 provinces once each', () => {
     expect(DRC_PROVINCES).toHaveLength(26);
     expect(new Set(DRC_PROVINCES.map((p) => p.code)).size).toBe(26);
+  });
+});
+
+describe('toCsv', () => {
+  it('reads back what it writes and disarms formulas', () => {
+    const text = toCsv(
+      ['nom', 'montant'],
+      [
+        ['Ilunga "Marc"; fils', 12],
+        ['=1+1', null],
+        ['-1+1', '-120,00'],
+      ],
+    );
+    expect(parseCsv(text).rows.map((r) => r.cells)).toEqual([
+      ['Ilunga "Marc"; fils', '12'],
+      ["'=1+1", ''],
+      ["'-1+1", '-120,00'],
+    ]);
   });
 });

@@ -5,4 +5,5 @@
 export * from './schema';
 export * from './engine';
 export * from './packages';
+export * from './simulate';
 export * from './fixtures/open-clinic';

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney } from '@medhub/shared';
+import { formatMoney, printable } from '@medhub/shared';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRuntime } from '@/client/runtime';
 import type { InvoiceLineView, InvoiceView } from './billing-helpers';
@@ -22,7 +22,7 @@ export function useReceiptPrint() {
   const locale = useLocale();
   const { identity, catalogs } = useRuntime();
   const fmt = (amount: number, currency: string) =>
-    formatMoney({ amount, currency }, locale === 'en' ? 'en-US' : 'fr-CD');
+    printable(formatMoney({ amount, currency }, locale === 'en' ? 'en-US' : 'fr-CD'));
 
   return async (input: {
     payment: PaymentRow;
@@ -57,10 +57,12 @@ export function useReceiptPrint() {
           <Text style={styles.center}>{t('title')}</Text>
           <Text style={[styles.center, styles.bold]}>{payment.receiptNumber}</Text>
           <Text style={styles.center}>
-            {format.dateTime(new Date(payment.receivedAt), {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            })}
+            {printable(
+              format.dateTime(new Date(payment.receivedAt), {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              }),
+            )}
           </Text>
           <View style={styles.rule} />
           <Text>

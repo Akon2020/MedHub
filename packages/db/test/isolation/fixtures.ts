@@ -26,6 +26,10 @@ import {
   contractPlan,
   coverageException,
   guarantee,
+  payerClaimRejection,
+  payerInvoice,
+  payerInvoiceLine,
+  payerPayment,
   priorAuthorization,
   patientCoverage,
   payer,
@@ -329,6 +333,55 @@ export const FACTORIES: Record<string, (tx: Tx, tenantId: string) => Promise<voi
       amountRequested: 15000,
       reason: 'Demande de test',
       requestedAt: new Date(),
+    });
+  },
+  payer_invoice: async (tx, tenantId) => {
+    await tx.insert(payerInvoice).values({
+      id: uuidv7(),
+      tenantId,
+      contractId: uuidv7(),
+      payerId: uuidv7(),
+      number: `FT-${uuidv7().slice(-10)}`,
+      kind: 'monthly',
+      period: '2026-11',
+      currency: 'USD',
+      total: 7500,
+      issuedAt: new Date(),
+    });
+  },
+  payer_invoice_line: async (tx, tenantId) => {
+    await tx.insert(payerInvoiceLine).values({
+      id: uuidv7(),
+      tenantId,
+      payerInvoiceId: uuidv7(),
+      position: 1,
+      kind: 'package',
+      sourceKey: `package:${uuidv7()}:2026-11`,
+      label: 'Forfait',
+      quantity: 1,
+      amount: 7500,
+    });
+  },
+  payer_claim_rejection: async (tx, tenantId) => {
+    await tx.insert(payerClaimRejection).values({
+      id: uuidv7(),
+      tenantId,
+      payerInvoiceId: uuidv7(),
+      payerInvoiceLineId: uuidv7(),
+      amount: 1000,
+      currency: 'USD',
+      reason: 'Rejet de test',
+    });
+  },
+  payer_payment: async (tx, tenantId) => {
+    await tx.insert(payerPayment).values({
+      id: uuidv7(),
+      tenantId,
+      payerInvoiceId: uuidv7(),
+      amount: 7500,
+      currency: 'USD',
+      method: 'transfer',
+      receivedOn: '2026-12-01',
     });
   },
   guarantee: async (tx, tenantId) => {

@@ -42,3 +42,4 @@ export * from './fact/adjustments';
 export * from './conv/contracts';
 export * from './conv/coverage';
 export * from './conv/authorizations';
+export * from './conv/payer-invoice';

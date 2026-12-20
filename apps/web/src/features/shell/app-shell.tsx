@@ -29,7 +29,13 @@ function isActive(item: NavItem, pathname: string, moduleKey: string | null): bo
   if (item.href === '/app') return pathname === '/app';
   if (item.href.startsWith('/app/bientot'))
     return pathname === '/app/bientot' && moduleKey === item.key;
-  return pathname.startsWith(item.href);
+  if (!pathname.startsWith(item.href)) return false;
+  // /app/caisse/tiers is its own entry: the cash desk is not highlighted with it.
+  return !NAVIGATION.some((section) =>
+    section.items.some(
+      (other) => other.href.length > item.href.length && pathname.startsWith(other.href),
+    ),
+  );
 }
 
 /**

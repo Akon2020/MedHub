@@ -266,3 +266,132 @@ export const guarantee = pgTable(
     check('guarantee_amount_check', sql`${t.amount} > 0`),
   ],
 );
+
+/**
+ * Consolidated invoice sent to a payer (docs/modules/conv.md section 5): its
+ * content never changes once issued (guard medhub_payer_invoice_guard); only
+ * the move to sent, or to voided before it is sent, is allowed.
+ */
+export const payerInvoice = pgTable(
+  'payer_invoice',
+  {
+    ...tenantColumns(),
+    createdBy: uuid('created_by'),
+    contractId: uuid('contract_id').notNull(),
+    payerId: uuid('payer_id').notNull(),
+    number: text('number').notNull(),
+    kind: text('kind').notNull(),
+    /** Month billed, YYYY-MM. */
+    period: text('period').notNull(),
+    currency: text('currency').notNull(),
+    total: bigint('total', { mode: 'number' }).notNull(),
+    status: text('status').notNull().default('issued'),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull(),
+    rebillOf: uuid('rebill_of'),
+    sentOn: date('sent_on'),
+    sentBy: uuid('sent_by'),
+    dueOn: date('due_on'),
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    voidedBy: uuid('voided_by'),
+    voidReason: text('void_reason'),
+  },
+  (t) => [
+    uniqueIndex('payer_invoice_number_uq').on(t.tenantId, t.number),
+    uniqueIndex('payer_invoice_period_uq')
+      .on(t.tenantId, t.contractId, t.period)
+      .where(sql`${t.kind} = 'monthly' and ${t.status} <> 'voided'`),
+    check('payer_invoice_kind_check', sql`${t.kind} in ('monthly','rebill')`),
+    check('payer_invoice_status_check', sql`${t.status} in ('issued','sent','voided')`),
+    check('payer_invoice_total_check', sql`${t.total} >= 0`),
+  ],
+);
+
+export const payerInvoiceLine = pgTable(
+  'payer_invoice_line',
+  {
+    id: uuid('id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    payerInvoiceId: uuid('payer_invoice_id').notNull(),
+    position: integer('position').notNull(),
+    kind: text('kind').notNull(),
+    /** What is billed (act, case, family and month): never billed twice. */
+    sourceKey: text('source_key').notNull(),
+    beneficiaryId: uuid('beneficiary_id'),
+    memberNumber: text('member_number'),
+    memberName: text('member_name'),
+    familyNumber: text('family_number'),
+    invoiceLineId: uuid('invoice_line_id'),
+    invoiceId: uuid('invoice_id'),
+    reference: text('reference'),
+    voucherNumber: text('voucher_number'),
+    code: text('code'),
+    label: text('label').notNull(),
+    performedOn: date('performed_on'),
+    quantity: integer('quantity').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    /** Rejection this line bills again, with the correction made. */
+    rejectionId: uuid('rejection_id'),
+    note: text('note'),
+  },
+  (t) => [
+    index('payer_invoice_line_invoice_idx').on(t.tenantId, t.payerInvoiceId, t.position),
+    index('payer_invoice_line_source_idx').on(t.tenantId, t.sourceKey),
+    index('payer_invoice_line_rejection_idx').on(t.tenantId, t.rejectionId),
+    check(
+      'payer_invoice_line_kind_check',
+      sql`${t.kind} in ('package','case','act','day_laborer','adjustment','rebill')`,
+    ),
+  ],
+);
+
+/** An amount the payer refuses on a line: billed again once corrected, or written off. */
+export const payerClaimRejection = pgTable(
+  'payer_claim_rejection',
+  {
+    ...tenantColumns(),
+    createdBy: uuid('created_by'),
+    payerInvoiceId: uuid('payer_invoice_id').notNull(),
+    payerInvoiceLineId: uuid('payer_invoice_line_id').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('open'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by'),
+    resolutionNote: text('resolution_note'),
+  },
+  (t) => [
+    index('payer_claim_rejection_invoice_idx').on(t.tenantId, t.payerInvoiceId),
+    index('payer_claim_rejection_line_idx').on(t.tenantId, t.payerInvoiceLineId),
+    check('payer_claim_rejection_status_check', sql`${t.status} in ('open','written_off')`),
+    check('payer_claim_rejection_amount_check', sql`${t.amount} > 0`),
+  ],
+);
+
+/** Payment of a payer; a wrong one is corrected by the opposite entry (rule 4). */
+export const payerPayment = pgTable(
+  'payer_payment',
+  {
+    id: uuid('id').primaryKey(),
+    tenantId: uuid('tenant_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by'),
+    payerInvoiceId: uuid('payer_invoice_id').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    method: text('method').notNull(),
+    reference: text('reference'),
+    receivedOn: date('received_on').notNull(),
+    reversesId: uuid('reverses_id'),
+    reason: text('reason'),
+  },
+  (t) => [
+    index('payer_payment_invoice_idx').on(t.tenantId, t.payerInvoiceId),
+    uniqueIndex('payer_payment_reverses_uq').on(t.tenantId, t.reversesId),
+    check(
+      'payer_payment_amount_check',
+      sql`(${t.reversesId} is null and ${t.amount} > 0) or (${t.reversesId} is not null and ${t.amount} < 0)`,
+    ),
+  ],
+);

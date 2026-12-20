@@ -48,6 +48,10 @@ const NO_DELETE = [
   'coverage_exception',
   'prior_authorization',
   'guarantee',
+  'payer_invoice',
+  'payer_invoice_line',
+  'payer_claim_rejection',
+  'payer_payment',
 ];
 const NO_UPDATE = [
   'stock_movement',
@@ -67,6 +71,8 @@ const NO_UPDATE = [
   'credit_note',
   'beneficiary_movement',
   'guarantee',
+  'payer_invoice_line',
+  'payer_payment',
 ];
 const STATUS_ONLY_UPDATE = [
   'vital_sign',
@@ -209,6 +215,40 @@ export async function ensureGuards(client: pg.ClientBase): Promise<void> {
   await client.query('drop trigger if exists medhub_invoice_guard on "invoice"');
   await client.query(
     'create trigger medhub_invoice_guard before update on "invoice" for each row execute function medhub_invoice_guard()',
+  );
+
+  // An issued payer invoice: only sent, or voided before it is sent.
+  await client.query(`
+    create or replace function medhub_payer_invoice_guard() returns trigger language plpgsql as $$
+    declare
+      moving constant text[] := array['status','sent_on','sent_by','due_on','voided_at','voided_by','void_reason','updated_at'];
+    begin
+      if (to_jsonb(new) - moving) is distinct from (to_jsonb(old) - moving)
+         or old.status <> 'issued' or new.status not in ('sent','voided') then
+        raise exception 'MEDHUB_IMMUTABLE_ROW: an issued payer invoice cannot change' using errcode = 'P0001';
+      end if;
+      return new;
+    end $$;
+  `);
+  await client.query('drop trigger if exists medhub_payer_invoice_guard on "payer_invoice"');
+  await client.query(
+    'create trigger medhub_payer_invoice_guard before update on "payer_invoice" for each row execute function medhub_payer_invoice_guard()',
+  );
+  await client.query(`
+    create or replace function medhub_rejection_guard() returns trigger language plpgsql as $$
+    declare
+      moving constant text[] := array['status','resolved_at','resolved_by','resolution_note','updated_at'];
+    begin
+      if (to_jsonb(new) - moving) is distinct from (to_jsonb(old) - moving)
+         or old.status <> 'open' or new.status <> 'written_off' then
+        raise exception 'MEDHUB_IMMUTABLE_ROW: a rejection can only be written off' using errcode = 'P0001';
+      end if;
+      return new;
+    end $$;
+  `);
+  await client.query('drop trigger if exists medhub_rejection_guard on "payer_claim_rejection"');
+  await client.query(
+    'create trigger medhub_rejection_guard before update on "payer_claim_rejection" for each row execute function medhub_rejection_guard()',
   );
 
   for (const table of NO_DELETE) {

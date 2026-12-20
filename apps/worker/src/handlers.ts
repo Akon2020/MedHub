@@ -7,6 +7,7 @@ import {
   type Db,
 } from '@medhub/db';
 import { detectDuplicates } from './duplicates';
+import { generateDuePayerInvoices } from './payer-invoices';
 
 export type JobContext = {
   db: Db;
@@ -52,6 +53,13 @@ export const HANDLERS: Record<string, JobHandler> = {
     log(`${found} duplicate candidates recorded`);
   },
 
+  /** Monthly payer invoices on the day of each contract (docs/modules/conv.md section 5). */
+  'conv.generate_payer_invoices': async ({ db, log }) => {
+    const { generated, failed } = await generateDuePayerInvoices(db, { log });
+    log(`${generated} payer invoices generated`);
+    if (failed > 0) throw new Error(`PAYER_INVOICES_FAILED:${failed}`);
+  },
+
   'security.purge_rate_limits': async ({ db, log }) => {
     const removed = await withSystem(db, (tx) => purgeRateLimits(tx));
     log(`${removed} stale rate limit windows removed`);
@@ -61,5 +69,6 @@ export const HANDLERS: Record<string, JobHandler> = {
 /** Recurring jobs created on first run; editable afterwards in `job_schedule`. */
 export const DEFAULT_SCHEDULES: { type: string; cron: string }[] = [
   { type: 'audit.verify_chains', cron: '30 1 * * *' },
+  { type: 'conv.generate_payer_invoices', cron: '30 2 * * *' },
   { type: 'security.purge_rate_limits', cron: '15 * * * *' },
 ];

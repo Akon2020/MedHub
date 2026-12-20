@@ -6,6 +6,7 @@ Tenu à jour par Claude Code à la fin de chaque session de travail. Le porteur 
 
 - Jalon en cours : **J0 Fondations** terminé côté code (critère de sortie atteint en tests automatisés) ; **J1, semaine S4, commencée** sur instruction du porteur du projet du 30/10/2026 (« poursuis avec l'étape suivante »). Reste à faire pour clore formellement J0 : liste de contrôle cPanel sur l'hébergement réel et premier déploiement, validation de la décision d'architecture et des écarts par le porteur du projet.
 - S4 livré : double authentification TOTP (imposée aux rôles privilégiés, codes de secours, sans rejeu), limitation de débit en base, règles d'IP et blocage automatique, journal `security_event`, CSP à nonce, écran « Mon compte » (2FA, sessions ouvertes, apparence), mesure de la durée des requêtes. Seconde partie de S4 livrée le même jour : écrans Paramètres (organisation : structure, sites, services ; journal de sécurité), confirmation par second facteur (step-up, 15 minutes) avec rotation de l'identifiant de session, détection des connexions inhabituelles (nouvel appareil, horaire inhabituel). **S4 terminée.**
+- S11 (07/11/2026, « Démarre S11 ») : moteur de conventions et modèles A à D, tiers, conventions et bénéficiaires, couverture des lignes, bons d'envoi et urgences, accords préalables et garanties, simulateur, factures mensuelles aux tiers, rejets et règlements. Reste le scénario P4 complet.
 - S10 (06/11/2026, « Vas-y ») : tarifs et devises, facture panier facturée dès l'ouverture de la visite, encaissements multi-devises avec arrondi et reçus, sessions de caisse et clôture, remises et avoirs approuvés par un second habilité, remboursements. Scénario Playwright de caisse (visite facturée et payée en CDF hors connexion, session close, zéro rejet). **S10 terminée côté code.** Conventions (S11) ensuite.
 - S9 (06/11/2026, « démarre S9 ») : consultation (note signée, diagnostics codés), formulaires cliniques configurables (moteur, constructeur, modèle « Consultation générale »), prescription avec alertes et réconciliation simple, ordonnance A5 avec QR et page de vérification. **Critère de sortie de J1 atteint en test automatisé** : scénario Playwright P1 (accueil, triage puis consultation hors connexion, synchronisation sans aucun rejet). **S9 terminée côté code.** Restent pour clore J1 formellement : votre validation des écarts « à valider » et les étapes de P1 qui dépendent de J2 (caisse, laboratoire, pharmacie).
 - S8 (02/11/2026, « Start S8 ») : allergies, antécédents et problèmes ; index chronologique et journal des accès ; constantes (plages normales réglables, tendances, IMC, surface corporelle, NEWS2) ; accès d'urgence hors connexion avec revue ; programmes chroniques et perdus de vue ; courbes de croissance OMS. **S8 terminée côté code.** La consultation et les notes signées viennent en S9.
@@ -14,7 +15,7 @@ Tenu à jour par Claude Code à la fin de chaque session de travail. Le porteur 
 - S5 : appareils (liste, retrait, perte, effacement à distance) et jetons signés Ed25519 (hors connexion 14 jours, licence) livrés. Configuration versionnée (`config_entry`, brouillon, publication, archivage, restauration) livrée avec les réglages de sécurité des postes. Gestion des utilisateurs livrée (création avec mot de passe temporaire, rôles, désactivation, réinitialisation du mot de passe et de la 2FA, dernier administrateur protégé, politique de mot de passe). Éditeur de rôles livré (grille avec périmètres, duplication, retour au modèle, 2FA des rôles privilégiés). Référentiels livrés (listes de choix avec import CSV, devises, unités, provinces, copie locale sur les postes). Traduction anglaise complète livrée (langue du compte appliquée à la connexion, test de parité et de couverture des messages). Diagnostic complété et base de formation livrée. **S5 terminée.**
 - Thème sombre livré sur toute l'application (demande du porteur du 30/10/2026).
 - Récapitulatif complet de tout ce qui a été fait : `walkthrough.md`.
-- Dernière mise à jour : 06/11/2026
+- Dernière mise à jour : 20/12/2026
 - Version déployée : aucune
 - Branche de travail : `develop`
 
@@ -115,6 +116,12 @@ Environnement de développement constaté sur le poste du porteur du projet : Wi
 | 30/10/2026 | `docs/03-multitenant-securite.md` section 2 | Utilisateur désactivé : ses postes retirent le jeton hors connexion à la synchronisation suivante mais conservent l'outbox chiffrée (aucune perte si le compte est réactivé) | À valider |
 | 30/10/2026 | `docs/06-configuration.md` section 2 | Réglages simples publiés immédiatement (`effective_from` = date de publication) ; pas encore de publication datée dans le futur ni d'aperçu | À valider |
 | 30/10/2026 | `docs/03-multitenant-securite.md` section 7 | CSP : `style-src 'unsafe-inline'` conservé pour les attributs `style` de React et des graphiques ; scripts uniquement par nonce et `strict-dynamic` | À valider |
+| 20/12/2026 | `docs/modules/conv.md` paiements | Une facture au tiers se règle dans la devise de la convention seulement ; un règlement reçu dans une autre devise est converti par la structure avant saisie | À valider |
+| 20/12/2026 | `docs/modules/conv.md` section 5 | Les actes compris dans un forfait ne figurent pas sur la facture au tiers (une ligne par famille et par mois) ; un modèle « par cas » se facture une fois par facture de patient | À valider |
+| 20/12/2026 | `docs/modules/conv.md` section 5 | Rattrapage des forfaits : un mois oublié est ajouté à la facture suivante, à partir du premier mois facturé de la convention, jamais avant ; aucune facturation rétroactive au démarrage | À valider |
+| 20/12/2026 | `docs/modules/conv.md` section 5 | Convention suspendue : aucun forfait, seuls les actes déjà pris en charge sont facturés. Convention résiliée : forfaits jusqu'au mois de résiliation inclus, facture générée à la main | À valider |
+| 20/12/2026 | `docs/modules/conv.md` section 5 | Génération automatique rattrapée pendant 3 jours si le serveur était arrêté le jour prévu ; un mois dont la facture a été annulée par un utilisateur n'est jamais regénéré automatiquement | À valider |
+| 20/12/2026 | `docs/modules/conv.md` API | Routes `/payer-invoices/send`, `/void`, `/rebill`, `/payer-payments`, `/payer-claim-rejections` avec l'identifiant dans le corps ; simulation calculée sur le poste par le moteur partagé, sans route `/simulate` | À valider |
 
 ## Marqueurs `TODO(medhub-decision)` ouverts
 
@@ -151,6 +158,21 @@ J0 (en cours) : le risque principal, la synchronisation, est couvert par trois n
 | PC de développement | Windows 11 | Chromium (navigateur intégré) | Connexion, activation du poste, enregistrement patient, synchronisation : OK |
 
 ## Journal des sessions
+
+### 20/12/2026 (S11, suite)
+
+S11, tranche 5 (simulateur, factures aux tiers, contentieux) :
+- **Simulateur** dans l'éditeur de modèle (Paramètres, Conventions, permission `contract:simulate`) : scénario d'actes, bon d'envoi, urgence, journalier, accord préalable ; répartition, règle appliquée, part forfaitaire et part facturée en plus. Même moteur que la caisse, rien n'est enregistré.
+- **Facture mensuelle consolidée** : calcul pur dans `packages/domain/src/conv/payer-invoice.ts`, lecture et écriture dans `packages/db/src/payer-invoicing.ts`, partagés par l'écran et la tâche de fond `conv.generate_payer_invoices` (chaque nuit, au jour de facturation de chaque convention). Numéro `FT-AAAA-NNNNN` attribué par le serveur.
+- Aucun acte facturé deux fois (clé de source par ligne, vérifiée par un test de propriétés) ; un acte arrivé en retard passe sur la facture suivante ; un acte dont la facture du patient a été annulée est repris par une régularisation, étalée sur plusieurs mois si elle dépasse la facture.
+- **Envoi, rejets, refacturation, règlements** : écran `/app/caisse/tiers` (rôle Direction, en ligne, second facteur). Une facture envoyée ne s'annule plus ; un rejet se corrige et se refacture, ou s'abandonne avec motif ; un règlement erroné se contre-passe.
+- Situation par convention : reste dû, retard, rejets à traiter, garantie détenue, délai moyen de paiement. Facture PDF A4 et détail CSV.
+- Migration `0032_s11_payer_invoices` : `payer_invoice`, `payer_invoice_line`, `payer_claim_rejection`, `payer_payment`, immuables par gardes en base.
+- **Défaut corrigé sur les reçus PDF de S10** : les polices PDF standard n'ont pas l'espace fine utilisée par le français ; un montant de 12 345,60 s'imprimait « 12/345,60 ». Corrigé pour les reçus et les factures (`printable`, test ajouté).
+- Tests : calcul de la facture (dont propriété « jamais facturé deux fois »), simulateur, 5 tests d'intégration PostgreSQL (mois complet, deux paiements simultanés, gardes en base, régularisation, droits), tâche de fond, 343 tests d'isolation, scénario Playwright `p4-conventions.spec.ts` (étapes 7 et 8 de P4).
+- Menu : l'entrée « Conventions » ouvre les factures aux tiers, avec un lien vers les conventions et les plans (la Direction n'avait aucun accès par le menu).
+- Sécurité des dépendances (audit du 20/12/2026) : faille critique de `cross-spawn` (outil ESLint, jamais livré) corrigée par une version imposée dans `pnpm-workspace.yaml`. Next.js 16.4.3 a 7 avis modérés corrigés en 16.4.5 : mise à jour à décider par le porteur du projet
+- Reste pour S11 : tranche 6, scénario P4 complet (import des bénéficiaires, scanner avec accord, urgence, journalier, résiliation).
 
 ### 07/11/2026 (S11)
 

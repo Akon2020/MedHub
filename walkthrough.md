@@ -2,7 +2,7 @@
 
 Ce document retrace **tout ce qui a été réalisé** sur MedHub depuis le premier commit : choix, code, tests, documentation, décisions, écarts et points ouverts. Il se lit de haut en bas comme une visite guidée du dépôt. Pour installer et lancer le projet, voir `guide.md` ; pour l'état courant et les décisions en attente, voir `docs/avancement.md` ; pour les règles du projet, voir `AGENTS.md` et `docs/`.
 
-Dernière mise à jour : 30/10/2026, branche `develop`.
+Dernière mise à jour : 20/12/2026, branche `develop`.
 
 ---
 
@@ -130,8 +130,8 @@ MedHub/
 │   ├── sync/              Protocole, signature, moteurs client et serveur, bancs de test
 │   ├── db/                Schéma Drizzle, migrations, RLS, triggers, audit, jobs, sécurité, seeds
 │   ├── local-db/          IndexedDB chiffrée (Dexie), PIN, récupération, index hachés
-│   ├── conventions/       Réservé (moteur de conventions, S11)
-│   ├── forms/             Réservé (formulaires configurables, S9)
+│   ├── conventions/       Moteur de conventions pur et versionné, simulateur (S11)
+│   ├── forms/             Formulaires cliniques configurables (S9)
 │   └── config/            tsconfig, ESLint, Prettier partagés
 ├── infra/
 │   ├── cpanel/            deploy, migrate, rollback, backup, cron, .htaccess, résultats de checklist
@@ -279,10 +279,10 @@ Colonnes communes, index composites commençant par `tenant_id`, contraintes `ch
 
 ---
 
-## 10. Paquets réservés : `conventions`, `forms`, `config`
+## 10. Paquets `conventions`, `forms`, `config`
 
-- `conventions` : frontière du moteur de règles de conventions (pur, déterministe, versionné), implémenté en S11.
-- `forms` : frontière des formulaires cliniques configurables, implémentés en S9.
+- `conventions` : moteur de règles de conventions (pur, déterministe, versionné) et simulateur. `evaluateCoverage` répartit chaque acte entre le tiers et le patient, sur le poste comme sur le serveur. La facture mensuelle au tiers se calcule dans `packages/domain/src/conv/payer-invoice.ts` et s'écrit par `packages/db/src/payer-invoicing.ts`, partagé par l'écran et la tâche de fond.
+- `forms` : formulaires cliniques configurables (S9).
 - `config` : `tsconfig` de base, configuration ESLint commune (dont les règles de frontières : `src/app/app/**` et `src/features/**` n'importent jamais `src/server/**`, `withPlatformScope` réservé), Prettier.
 
 ---
@@ -769,4 +769,6 @@ S5 et S6 sont terminées. En S6 : la détection des doublons, la fusion supervis
 
 S9 est terminée côté code : consultation, notes signées, diagnostics codés, formulaires (FORM), prescription avec alertes, réconciliation simple, ordonnance avec QR. Le critère de sortie de J1 est atteint en test automatisé (scénario P1 : accueil, triage et consultation hors connexion, synchronisation sans aucun rejet).
 
-S10 est terminée côté code : tarifs et devises, facture panier, caisse multi-devises avec arrondi, sessions et clôture, remises et avoirs approuvés par un second habilité. Suite de J2 : conventions (S11), pharmacie et stock (S12), laboratoire (S13), super-admin (S14).
+S10 est terminée côté code : tarifs et devises, facture panier, caisse multi-devises avec arrondi, sessions et clôture, remises et avoirs approuvés par un second habilité.
+
+S11 est en cours : moteur de conventions et modèles A à D, tiers et bénéficiaires, couverture des lignes, bons d'envoi, urgences, accords préalables, garanties, simulateur, factures mensuelles aux tiers, rejets, refacturation et règlements sont livrés ; reste le scénario P4 complet. Suite de J2 : pharmacie et stock (S12), laboratoire (S13), super-admin (S14).

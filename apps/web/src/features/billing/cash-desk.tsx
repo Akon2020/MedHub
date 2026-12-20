@@ -89,6 +89,14 @@ export function CashDeskHome() {
           {t('authorizationsLink')}
         </Link>
       )}
+      {(identity?.permissions ?? []).includes('payer_invoice:read') && (
+        <Link
+          href="/app/caisse/tiers"
+          className="mb-4 ml-4 inline-block text-sm text-primary hover:underline"
+        >
+          {t('payerInvoicesLink')}
+        </Link>
+      )}
       <Input
         aria-label={t('filter')}
         placeholder={t('filter')}

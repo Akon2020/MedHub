@@ -338,6 +338,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@medhub/conventions':
+        specifier: workspace:*
+        version: link:../../packages/conventions
       '@medhub/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -415,6 +418,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@medhub/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@medhub/shared':
         specifier: workspace:*
         version: link:../shared
@@ -434,9 +440,6 @@ importers:
       '@medhub/conventions':
         specifier: workspace:*
         version: link:../conventions
-      '@medhub/domain':
-        specifier: workspace:*
-        version: link:../domain
       '@medhub/forms':
         specifier: workspace:*
         version: link:../forms

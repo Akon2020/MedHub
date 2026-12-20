@@ -109,3 +109,11 @@ export function formatMoney(m: Money, locale = 'fr-CD', info?: CurrencyInfo): st
     maximumFractionDigits: meta.minorUnit,
   }).format(value);
 }
+
+/**
+ * Text for a PDF: the standard PDF fonts have no narrow no-break space, which
+ * French and English formats use, and print it as a slash (12/345,60).
+ */
+export function printable(text: string): string {
+  return text.replace(/[\u00a0\u2007\u2009\u202f]/g, ' ');
+}

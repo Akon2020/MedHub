@@ -64,3 +64,22 @@ export function parseCsv(text: string): CsvTable {
     rows: rows.map((r) => ({ line: r.line, cells: r.cells.map((c) => c.trim()) })),
   };
 }
+
+/**
+ * CSV for a French spreadsheet: ";" separator and byte order mark. A text
+ * that a spreadsheet would run as a formula is prefixed with a quote; a
+ * negative amount stays a number.
+ */
+export function toCsv(
+  header: readonly string[],
+  rows: readonly (readonly (string | number | null)[])[],
+): string {
+  const cell = (value: string | number | null) => {
+    if (value === null) return '';
+    if (typeof value === 'number') return String(value);
+    const risky = /^[=+\-@\t\r]/.test(value) && !/^-?\d+([.,]\d+)?$/.test(value);
+    const text = risky ? `'${value}` : value;
+    return /[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return `\uFEFF${[header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')}\r\n`;
+}

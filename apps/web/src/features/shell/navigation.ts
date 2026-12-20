@@ -66,7 +66,12 @@ export const NAVIGATION: NavGroup[] = [
     key: 'finance',
     items: [
       { key: 'billing', href: '/app/caisse', icon: HandCoins, permission: 'invoice:read' },
-      { key: 'contracts', href: '/app/bientot?m=contracts', icon: FileHeart, soon: 'S11' },
+      {
+        key: 'contracts',
+        href: '/app/caisse/tiers',
+        icon: FileHeart,
+        permission: 'payer_invoice:read',
+      },
     ],
   },
   {

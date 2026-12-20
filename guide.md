@@ -155,7 +155,7 @@ Pour se connecter : **Accéder à ma structure**, puis le code de structure, l'i
 | Identifiant | Nom affiché | Rôle | Double authentification | Pour tester |
 | --- | --- | --- | --- | --- |
 | `admin` | Administrateur Démo | Administrateur de structure et Direction | Obligatoire (configurée à la première connexion) | Paramètres, utilisateurs, rôles, imports (diagnostics, médicaments), formulaires, sécurité, appareils |
-| `direction` | Sagesse Direction | Direction | Obligatoire | Approbation des remises et des avoirs (`/app/caisse/approbations`), lecture des finances |
+| `direction` | Sagesse Direction | Direction | Obligatoire | Approbation des remises et des avoirs (`/app/caisse/approbations`), accords préalables (`/app/caisse/accords`), factures aux tiers (`/app/caisse/tiers`), lecture des finances |
 | `accueil` | Bienvenu Accueil | Accueil | Non | Enregistrement et recherche des patients, visites, tickets, rendez-vous |
 | `infirmier` | Espérance Soins | Infirmier | Non | Files d'attente, appel, triage, constantes |
 | `medecin` | Dr Dieudonné Kasongo | Médecin | Non | Consultation, note signée, diagnostics, formulaires, prescription (peut passer outre une alerte), décès, accès d'urgence |
@@ -279,7 +279,7 @@ packages/domain     règles métier pures, communes au client et au serveur
 packages/sync       protocole, moteurs serveur et client, signature
 packages/local-db   IndexedDB chiffrée (Dexie)
 packages/db         schéma Drizzle, migrations, RLS, contextes, audit, jobs, seeds
-packages/conventions, packages/forms   frontières réservées (S9 et S11)
+packages/conventions, packages/forms   moteur de conventions (S11), formulaires cliniques (S9)
 infra/cpanel        scripts de déploiement, cron, .htaccess, liste de contrôle
 infra/docker        PostgreSQL de développement
 ```
@@ -415,6 +415,16 @@ Menu **Paramètres** (permission `configuration:read`, administrateur de structu
 - **Accords préalables** (lien sur l'écran Caisse, `/app/caisse/accords`, compte `direction`, en ligne, second facteur) : saisissez la réponse du payeur. Accord : montant accordé, date limite, référence du payeur. Refus : motif obligatoire. Une décision ne se modifie plus.
 - Après la synchronisation, à la caisse, **Réévaluer la couverture** : le montant accordé est pris en charge, le reste va au patient. Un refus laisse le choix de facturer l'acte au patient ou de faire une nouvelle demande.
 - **Garanties** (Paramètres, Conventions, en bas de la fiche de la convention, compte `direction`, second facteur) : enregistrez la garantie reçue par travailleur (matricule facultatif), puis sa restitution à la résiliation. Une restitution supérieure à la garantie détenue est refusée.
+
+### Factures aux tiers payants (S11)
+
+- **Simulateur** (Paramètres, Conventions, **Modifier** un modèle) : ajoutez des actes du catalogue, cochez la situation (bon d'envoi, urgence, journalier, accord préalable) et lisez qui paie quoi et quelle règle s'applique. Rien n'est enregistré.
+- **Factures aux tiers** (lien sur l'écran Caisse, `/app/caisse/tiers`, compte `direction`, en ligne, second facteur) : situation de chaque convention (reste dû, retard, rejets, garantie, délai moyen), puis la liste des factures.
+- **Générer la facture** d'un mois : forfaits par famille (tout mois commencé est dû), actes hors forfait, journaliers. La tâche de fond le fait seule au jour de facturation de la convention (le 25 par défaut). Seules les factures de patients finalisées sont prises ; les autres actes passent sur la facture suivante.
+- Vérifiez, puis **Marquer envoyée** : l'échéance se calcule avec le délai de paiement du tiers. Avant l'envoi, une facture fausse s'annule avec un motif et se regénère ; après, elle ne change plus.
+- **Rejet** : sur la ligne refusée, montant et motif du tiers. Écrivez ensuite la correction et **Refacturer** (nouvelle facture liée à la première), ou **Abandonner** avec un motif.
+- **Règlements** : montant reçu dans la devise de la convention, moyen, référence, date. Un paiement partiel est accepté ; un règlement saisi par erreur se **contre-passe** avec un motif.
+- **Facture PDF** (A4) et **Détail CSV** pour le tiers.
 
 ### Tarifs et devises (S10)
 

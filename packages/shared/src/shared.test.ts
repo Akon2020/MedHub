@@ -8,8 +8,10 @@ import {
   compareHlc,
   convertMoney,
   formatHlc,
+  formatMoney,
   isTenantCode,
   isUuidV7,
+  printable,
   money,
   normalizeTenantCode,
   parseHlc,
@@ -101,5 +103,12 @@ describe('tenant code', () => {
     expect(normalizeTenantCode(' hop-dem-0001 ')).toBe('HOP-DEM-0001');
     expect(isTenantCode('hop-dem-0001')).toBe(true);
     expect(isTenantCode('HOP-DEM-01')).toBe(false);
+  });
+});
+
+describe('printable', () => {
+  it('leaves only the spaces a standard PDF font can print', () => {
+    const text = printable(formatMoney({ amount: 1234560, currency: 'USD' }, 'fr-CD'));
+    expect(text).toBe('12 345,60 $US');
   });
 });

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { config } from 'dotenv';
+import { generate } from 'otplib';
 import pg from 'pg';
 
 config({
@@ -21,6 +22,26 @@ function seedPassword(): string {
   const value = process.env.MEDHUB_SEED_PASSWORD;
   if (!value) throw new Error('MEDHUB_SEED_PASSWORD is missing: run pnpm db:seed (see guide.md)');
   return value;
+}
+
+/** A role with a mandatory second factor enrols it at its first sign-in, then activates the device. */
+export async function activatePrivilegedDevice(page: Page, username: string): Promise<void> {
+  await page.goto('/connexion');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Code de la structure').fill(tenantCode());
+  await page.getByLabel('Identifiant').fill(username);
+  await page.getByLabel('Mot de passe').fill(seedPassword());
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('button', { name: 'Configurer maintenant' }).click({ timeout: 60_000 });
+  const secret = await page.getByText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/).innerText();
+  await page
+    .getByLabel('Code à 6 chiffres')
+    .fill(await generate({ secret: secret.replace(/\s/g, '') }));
+  await page.getByRole('button', { name: 'Activer la double authentification' }).click();
+  await page.getByRole('checkbox').check({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.waitForURL(/\/connexion\/activation$/);
+  await openDevice(page, `E2E ${username}`);
 }
 
 /** Real sign-in and device activation through the screens, then PIN unlock. */
@@ -49,8 +70,11 @@ export async function activateDevice(
     if (attempt >= 2) throw new Error('sign-in failed twice: server unreachable');
     console.warn(`[e2e] sign-in of ${username} unanswered, retrying once`);
   }
-  await page.waitForLoadState('networkidle');
+  await openDevice(page, deviceName);
+}
 
+async function openDevice(page: Page, deviceName: string): Promise<void> {
+  await page.waitForLoadState('networkidle');
   await page.getByLabel('Code PIN', { exact: true }).fill(TEST_PIN);
   await page.getByLabel('Confirmer le code PIN').fill(TEST_PIN);
   await page.getByLabel('Nom du poste').fill(deviceName);
