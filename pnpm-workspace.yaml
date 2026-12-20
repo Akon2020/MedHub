@@ -9,3 +9,7 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+
+# Command injection on Windows before 7.1.1 (GHSA-ghv9-86vm-4v8m); pulled by ESLint only.
+overrides:
+  cross-spawn@7: ^7.1.1
